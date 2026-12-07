@@ -162,7 +162,6 @@ def only(cond: Condition, unless: Condition) -> Condition:
 S = Severity
 
 RULES: list[Rule] = [
-    # ---------------------------------------------------------------- stealers
     Rule(
         "QRG-CRED-001",
         "Крадёт сохранённые пароли и отправляет их наружу",
@@ -236,7 +235,6 @@ RULES: list[Rule] = [
         (T("T1567", "Exfiltration Over Web Service"),),
         any_of("exfil:*"),
     ),
-    # ---------------------------------------------------------- execution
     Rule(
         "QRG-EXE-001",
         "Скачивает код из интернета и сразу выполняет",
@@ -321,7 +319,6 @@ RULES: list[Rule] = [
         (T("T1059.005", "Visual Basic"), T("T1059.007", "JavaScript")),
         any_of("script:activex"),
     ),
-    # ------------------------------------------------------------ documents
     Rule(
         "QRG-DOC-001",
         "Макрос запускается сам и выполняет команды",
@@ -392,7 +389,6 @@ RULES: list[Rule] = [
         (T("T1204.002", "User Execution: Malicious File"),),
         any_of("pdf:javascript", "pdf:embedded_file", "pdf:submit_form", "pdf:xfa", "pdf:rich_media"),
     ),
-    # ------------------------------------------------- injection / spying
     Rule(
         "QRG-INJ-001",
         "Внедрение кода в другие процессы",
@@ -447,7 +443,6 @@ RULES: list[Rule] = [
         (T("T1082", "System Information Discovery"), T("T1016", "System Network Configuration Discovery")),
         any_of("discovery:system_info"),
     ),
-    # ------------------------------------------------------------ evasion
     Rule(
         "QRG-EVA-001",
         "Отключает Защитник Windows",
@@ -509,7 +504,6 @@ RULES: list[Rule] = [
         (T("T1622", "Debugger Evasion"),),
         any_of("api:anti_debug"),
     ),
-    # ------------------------------------------------------------ packing
     Rule(
         "QRG-PCK-001",
         "Код упакован известным упаковщиком",
@@ -566,7 +560,6 @@ RULES: list[Rule] = [
         (T("T1027.009", "Embedded Payloads"),),
         any_of("dropper:embedded_pe", "dropper:embedded_code"),
     ),
-    # ---------------------------------------------------------- deception
     Rule(
         "QRG-DEC-001",
         "Файл притворяется документом",
@@ -607,7 +600,6 @@ RULES: list[Rule] = [
         (T("T1070.006", "Timestomp"),),
         any_of("pe:forged_timestamp"),
     ),
-    # -------------------------------------------------------- persistence
     Rule(
         "QRG-PER-001",
         "Прописывается в автозагрузку",
@@ -619,7 +611,6 @@ RULES: list[Rule] = [
         (T("T1547.001", "Registry Run Keys / Startup Folder"), T("T1053.005", "Scheduled Task"), T("T1543.003", "Windows Service")),
         any_of("persistence:*", "api:service_create"),
     ),
-    # -------------------------------------------------------------- impact
     Rule(
         "QRG-IMP-001",
         "Уничтожает резервные копии",
@@ -640,7 +631,6 @@ RULES: list[Rule] = [
         (T("T1486", "Data Encrypted for Impact"),),
         any_of("impact:ransom_note"),
     ),
-    # ------------------------------------------------------------- android
     Rule(
         "QRG-AND-001",
         "Банковский троян для Android",
@@ -662,7 +652,6 @@ RULES: list[Rule] = [
         (T("T1626", "Abuse Elevation Control Mechanism"),),
         any_of("android:accessibility", "android:device_admin", "android:sms_read", "android:install_packages", "android:overlay"),
     ),
-    # ------------------------------------------------------------ phishing
     Rule(
         "QRG-PHI-001",
         "Фишинг под банки Казахстана",
@@ -673,7 +662,6 @@ RULES: list[Rule] = [
         (T("T1566", "Phishing"), T("T1056.003", "Web Portal Capture")),
         lambda ix: any_of("phishing:kz_bank")(ix) or all_of(("target:kz_finance",), ("exfil:*",))(ix),
     ),
-    # ---------------------------------------------------------------- misc
     Rule(
         "QRG-NET-001",
         "Прямые адреса серверов",

@@ -38,7 +38,6 @@
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  // ---------------------------------------------------------------- upload
   const drop = $("drop"), input = $("file");
   ["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
   ["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
@@ -66,7 +65,6 @@
     analyse(scan_id, file);
   }
 
-  // -------------------------------------------------------------- analysis
   function analyse(id, file) {
     show("v-analysis");
     setStatus("status_running");
@@ -108,7 +106,6 @@
     }
   }
 
-  // ---------------------------------------------------------------- report
   const TITLE_FX = {
     ru: [["Н", ""], ["е", "fa"], ["\n", ""], ["о", ""], ["т", "fb"], ["к", ""], ["р", ""], ["ы", "fa"], ["в", ""], ["а", "fb"], ["й", "fa"]],
     kk: [["А", ""], ["ш", "fa"], ["п", "fb"], ["а", "fa"]],
@@ -236,7 +233,6 @@
     row.scrollIntoView({ behavior: "smooth", block: "center" });
   }
 
-  // ------------------------------------------------------------------ chat
   $("chat-f").addEventListener("submit", (e) => {
     e.preventDefault();
     const q = $("chat-q").value.trim();
@@ -274,7 +270,6 @@
     history_.push({ role: "user", content: q }, { role: "assistant", content: res.text || "" });
   }
 
-  // --------------------------------------------------------------- language
   window.addEventListener("qorgan:lang", async () => {
     setStatus(status);
     renderHealth();
@@ -284,7 +279,6 @@
     }
   });
 
-  // --------------------------------------------------------------- actions
   $("btn-new").addEventListener("click", () => { current = null; show("v-upload"); setStatus("status_ready"); });
   $("btn-json").addEventListener("click", () => {
     if (!current) return;

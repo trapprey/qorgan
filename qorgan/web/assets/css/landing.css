@@ -1,4 +1,3 @@
-/* Landing page */
 .hero { min-height: calc(100vh - 60px); display: flex; flex-direction: column; justify-content: center; gap: 36px; padding-top: 40px; padding-bottom: 80px;
   background: linear-gradient(90deg, rgba(0,0,0,.82) 0%, rgba(0,0,0,.45) 45%, rgba(0,0,0,0) 72%); }
 .boot-lines { font-size: 12px; line-height: 1.9; color: var(--mute); }

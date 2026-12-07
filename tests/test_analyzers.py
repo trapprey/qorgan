@@ -13,7 +13,6 @@ def tags(report) -> set[str]:
     return {t for e in report.evidence for t in e.tags}
 
 
-# --- file type -------------------------------------------------------------
 def test_identify_by_content_not_extension():
     assert identify(build_pe(), "photo.jpg") == "pe"
     assert identify(b"%PDF-1.7\n...", "x.exe") == "pdf"
@@ -33,7 +32,6 @@ def test_exe_disguised_as_document(scan):
     assert "deception:type_mismatch" in tags(scan(build_pe(), "report.pdf"))
 
 
-# --- PE --------------------------------------------------------------------
 def test_pe_imports_are_tagged(scan):
     r = scan(build_pe({"crypt32.dll": ["CryptUnprotectData"], "kernel32.dll": ["VirtualAllocEx", "WriteProcessMemory"]}), "x.exe")
     t = tags(r)
@@ -61,7 +59,6 @@ def test_malformed_pe_does_not_crash(scan):
     assert r.status == "done"
 
 
-# --- strings / indicators ---------------------------------------------------
 def test_utf16_strings_found(scan):
     r = scan(build_pe(wide_strings=["Telegram Desktop\\tdata\\key_datas"]), "x.exe")
     assert "target:messenger_session" in tags(r)
@@ -87,7 +84,6 @@ def test_evidence_cap_per_pattern(scan):
     assert r.facts.get("suppressed_evidence")
 
 
-# --- scripts ----------------------------------------------------------------
 def test_powershell_encoded_command_is_decoded(threats, scan):
     r = scan(threats["scan_doc.ps1"].data, "scan_doc.ps1")
     decoded = [e for e in r.evidence if e.kind == "decoded"]
@@ -104,7 +100,6 @@ def test_decode_b64_rejects_garbage():
     assert decode_b64("////////////////////////////////") is None
 
 
-# --- office / pdf ------------------------------------------------------------
 def test_remote_template_detected(threats, scan):
     r = scan(threats["akt_sverki.docx"].data, "akt.docx")
     assert "doc:remote_template" in tags(r)
@@ -119,7 +114,6 @@ def test_pdf_active_content_in_compressed_stream(scan):
     assert {"pdf:javascript", "pdf:auto_action"} <= t
 
 
-# --- archives ------------------------------------------------------------------
 def test_archive_member_is_analysed_with_prefix(scan):
     inner = build_pe({"crypt32.dll": ["CryptUnprotectData"]}, ["\\Google\\Chrome\\User Data\\Default\\Login Data"])
     r = scan(_zip({"docs/scan.exe": inner}), "docs.zip")
@@ -149,7 +143,6 @@ def test_nesting_depth_is_bounded(scan):
     assert len(r.facts.get("members", {})) <= 4
 
 
-# --- android / yara ------------------------------------------------------------
 def test_android_permissions(threats, scan):
     r = scan(threats["kaspi_cashback.apk"].data, "k.apk")
     assert {"android:sms_read", "android:accessibility", "android:overlay"} <= tags(r)

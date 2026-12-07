@@ -149,7 +149,6 @@ class PeAnalyzer(Analyzer):
         finally:
             pe.close()
 
-    # -- header ------------------------------------------------------------
     def _header(self, ctx: Context, pe: pefile.PE) -> None:
         fh, oh = pe.FILE_HEADER, pe.OPTIONAL_HEADER
         is64 = oh.Magic == 0x20B
@@ -191,7 +190,6 @@ class PeAnalyzer(Analyzer):
                 tags=["pe:forged_timestamp"],
             )
 
-    # -- sections ----------------------------------------------------------
     def _sections(self, ctx: Context, pe: pefile.PE) -> None:
         ep = pe.OPTIONAL_HEADER.AddressOfEntryPoint
         packed_hint = False
@@ -264,7 +262,6 @@ class PeAnalyzer(Analyzer):
                 )
         ctx.facts.setdefault("pe", {})["packed_hint"] = packed_hint
 
-    # -- imports -----------------------------------------------------------
     def _imports(self, ctx: Context, pe: pefile.PE) -> None:
         entries = getattr(pe, "DIRECTORY_ENTRY_IMPORT", []) or []
         total = 0
@@ -310,7 +307,6 @@ class PeAnalyzer(Analyzer):
                 tags=["packing:minimal_imports"],
             )
 
-    # -- signature / version info -----------------------------------------
     def _signature_and_version(self, ctx: Context, pe: pefile.PE) -> None:
         sec = pe.OPTIONAL_HEADER.DATA_DIRECTORY[pefile.DIRECTORY_ENTRY["IMAGE_DIRECTORY_ENTRY_SECURITY"]]
         signed = sec.VirtualAddress != 0 and sec.Size > 0
@@ -347,7 +343,6 @@ class PeAnalyzer(Analyzer):
                     tags=["pe:renamed"],
                 )
 
-    # -- resources / overlay ----------------------------------------------
     def _resources_and_overlay(self, ctx: Context, pe: pefile.PE) -> None:
         overlay_off = pe.get_overlay_data_start_offset()
         if overlay_off:

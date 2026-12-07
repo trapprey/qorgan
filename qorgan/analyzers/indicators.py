@@ -25,7 +25,6 @@ def _p(key: str, rx: str, tags: tuple[str, ...], detail: str) -> Pattern:
 
 
 PATTERNS: list[Pattern] = [
-    # --- credential stores --------------------------------------------------
     _p(
         "browser_logins",
         r"(?:\\|/)(?:Login Data|Web Data|Local State)\b|logins\.json|key4\.db|signons\.sqlite",
@@ -85,7 +84,6 @@ PATTERNS: list[Pattern] = [
         ("target:kz_finance",),
         "Упоминание казахстанского банка или госпортала",
     ),
-    # --- exfiltration channels ---------------------------------------------
     _p(
         "telegram_bot",
         r"api\.telegram\.org/bot|/sendDocument|/sendMessage\?chat_id",
@@ -110,7 +108,6 @@ PATTERNS: list[Pattern] = [
         ("net:dynamic_host",),
         "Временный туннель или динамический DNS",
     ),
-    # --- persistence --------------------------------------------------------
     _p(
         "run_key",
         r"Software\\Microsoft\\Windows\\CurrentVersion\\Run(?:Once)?\b",
@@ -119,7 +116,6 @@ PATTERNS: list[Pattern] = [
     ),
     _p("startup_folder", r"Start Menu\\Programs\\Startup|\\Startup\\", ("persistence:startup_folder",), "Папка автозагрузки"),
     _p("schtasks", r"schtasks(?:\.exe)?\s+/create", ("persistence:scheduled_task",), "Создание задачи в планировщике"),
-    # --- execution / download ----------------------------------------------
     _p(
         "ps_encoded",
         r"powershell(?:\.exe)?[^\n]{0,80}\s-(?:e|en|enc|encodedcommand)\s",
@@ -152,7 +148,6 @@ PATTERNS: list[Pattern] = [
         ("exec:lolbin",),
         "Системная утилита Windows используется для запуска чужого кода",
     ),
-    # --- defense evasion / impact ------------------------------------------
     _p(
         "defender_off",
         r"Set-MpPreference\s+-Disable|Add-MpPreference\s+-Exclusion|DisableAntiSpyware",
@@ -185,7 +180,6 @@ PATTERNS: list[Pattern] = [
         ("impact:ransom_note",),
         "Текст записки вымогателя",
     ),
-    # --- discovery / collection --------------------------------------------
     _p(
         "sysinfo",
         r"\bsysteminfo\b|ipconfig\s+/all|\bHWID\b|SELECT \* FROM Win32_(?:ComputerSystem|OperatingSystem|"
@@ -194,7 +188,6 @@ PATTERNS: list[Pattern] = [
         "Сбор сведений о компьютере и внешнем IP",
     ),
     _p("screenshot", r"CopyFromScreen|screenshot\.(?:png|jpg|bmp)", ("collection:screenshot",), "Снимок экрана"),
-    # --- AI-targeted deception ---------------------------------------------
     _p(
         "prompt_injection",
         r"ignore (?:all )?(?:previous|prior|above) instructions|you are an? (?:helpful )?(?:ai|assistant)|"
