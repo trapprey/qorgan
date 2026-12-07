@@ -19,6 +19,7 @@ class ScanEntry:
     lines: list[LogLine] = field(default_factory=list)
     report: Report | None = None
     error: str | None = None
+    ai: dict[str, dict] = field(default_factory=dict)
     done: threading.Event = field(default_factory=threading.Event)
 
     @property

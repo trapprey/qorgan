@@ -123,3 +123,11 @@ header.top nav a:hover { animation: jit .12s steps(2) 3; color: var(--red); }
   .glitch, .fa, .fb, .rv, .radar .sweep { animation: none !important; }
   .page, .gate-panel, .dive-title { transition: none !important; }
 }
+
+/* language switch */
+html[lang="kk"] [data-l="ru"], html[lang="ru"] [data-l="kk"] { display: none !important; }
+.lang { display: inline-flex; border: 1px solid var(--line); }
+.lang button { background: none; border: 0; color: #7fa88c; padding: 6px 10px; font-size: 12px; letter-spacing: .06em; min-height: 32px; }
+.lang button[aria-pressed="true"] { background: var(--green); color: #000; font-weight: 700; }
+.lang button:hover { color: var(--green); }
+.lang button[aria-pressed="true"]:hover { color: #000; }

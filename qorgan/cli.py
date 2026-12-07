@@ -20,31 +20,34 @@ def _color(level: str, text: str, enabled: bool) -> str:
 def cmd_scan(args: argparse.Namespace) -> int:
     from qorgan.ai import explain
     from qorgan.core.pipeline import analyze_bytes
+    from qorgan.i18n import localize_report
 
     path = Path(args.file)
     data = path.read_bytes()
     report = analyze_bytes(data, path.name)
     if args.ai:
-        report.ai = explain(report)
+        report.ai = explain(report, lang=args.lang)
+    d = localize_report(report.to_dict(), args.lang)
     if args.json:
-        print(json.dumps(report.to_dict(), ensure_ascii=False, indent=2, default=str))
+        print(json.dumps(d, ensure_ascii=False, indent=2, default=str))
     else:
+        kk = args.lang == "kk"
         tty = sys.stdout.isatty() and not args.no_color
-        v = report.verdict
-        assert v is not None
-        print(f"\n  {path.name}  ·  {report.file.type_label}  ·  {report.file.size} байт")
+        v = d["verdict"]
+        print(f"\n  {path.name}  ·  {d['file']['type_label']}  ·  {report.file.size} байт")
         print(f"  sha256 {report.file.sha256}\n")
-        print("  " + _color(v.level.value, f"{v.label.upper()}  ·  риск {v.score}/100", tty))
-        print(f"  {v.headline}\n")
-        ev = report.evidence_by_id()
-        for f in report.findings:
-            att = ", ".join(t.id for t in f.techniques)
-            print(f"  [{f.severity.value:8}] {f.title}  ({f.rule_id}{'; ' + att if att else ''})")
-            for eid in f.evidence_ids[:3]:
+        risk = "тәуекел" if kk else "риск"
+        print("  " + _color(v["level"], f"{v['label'].upper()}  ·  {risk} {v['score']}/100", tty))
+        print(f"  {v['headline']}\n")
+        ev = {e["id"]: e for e in d["evidence"]}
+        for f in d["findings"]:
+            att = ", ".join(t["id"] for t in f["techniques"])
+            print(f"  [{f['severity']:8}] {f['title']}  ({f['rule_id']}{'; ' + att if att else ''})")
+            for eid in f["evidence_ids"][:3]:
                 e = ev[eid]
-                print(f"      {eid:>4}  {e.location} → {e.value[:100]}")
+                print(f"      {eid:>4}  {e['location']} → {e['value'][:100]}")
         if report.ai:
-            print("\n  ИИ (" + report.ai.get("provider", "") + "):\n")
+            print(("\n  ЖИ (" if kk else "\n  ИИ (") + report.ai.get("provider", "") + "):\n")
             for line in str(report.ai.get("text", "")).splitlines():
                 print("  " + line)
         print()
@@ -96,6 +99,7 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--json", action="store_true", help="print the full JSON report")
     s.add_argument("--ai", action="store_true", help="add the AI explanation (offline mode without API key)")
     s.add_argument("--no-color", action="store_true")
+    s.add_argument("--lang", choices=["ru", "kk"], default="ru", help="report language: ru (default) or kk")
     s.add_argument("--fail-on", choices=["suspicious", "malicious"], help="exit with code 2 at this level (for CI/mail)")
     s.set_defaults(func=cmd_scan)
     v = sub.add_parser("serve", help="run the web app and API")

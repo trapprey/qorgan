@@ -9,7 +9,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -19,6 +19,7 @@ from qorgan.ai import answer, explain
 from qorgan.api.store import RateLimiter, ScanEntry, ScanStore
 from qorgan.config import Settings, load_settings
 from qorgan.core.pipeline import analyze_bytes
+from qorgan.i18n import localize_report, tr
 from qorgan.verdict.rules import RULES
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
@@ -38,17 +39,44 @@ class ChatTurn(BaseModel):
 class ChatRequest(BaseModel):
     question: str = Field(min_length=1, max_length=1000)
     history: list[ChatTurn] = Field(default_factory=list, max_length=16)
+    lang: str = Field(default="ru", pattern="^(ru|kk)$")
+
+
+Lang = Query(default="ru", pattern="^(ru|kk)$")
+
+# Explanations cost API tokens: identical files (same SHA-256) reuse the result.
+_AI_CACHE: dict[tuple[str, str, str], dict[str, Any]] = {}
+_AI_CACHE_LOCK = threading.Lock()
+_AI_CACHE_MAX = 512
+
+
+def _explain_cached(entry: ScanEntry, settings: Settings, lang: str) -> dict[str, Any]:
+    if lang in entry.ai:
+        return entry.ai[lang]
+    assert entry.report is not None
+    key = (entry.report.file.sha256, lang, settings.ai_model if settings.ai_enabled else "offline")
+    with _AI_CACHE_LOCK:
+        hit = _AI_CACHE.get(key)
+    if hit is None:
+        hit = explain(entry.report, settings, lang)
+        if hit.get("provider") == "claude":
+            with _AI_CACHE_LOCK:
+                if len(_AI_CACHE) >= _AI_CACHE_MAX:
+                    _AI_CACHE.pop(next(iter(_AI_CACHE)))
+                _AI_CACHE[key] = hit
+    entry.ai[lang] = hit
+    return hit
 
 
 def _client_key(request: Request) -> str:
     return request.client.host if request.client else "anon"
 
 
-def _run_scan(entry: ScanEntry, data: bytes, settings: Settings) -> None:
+def _run_scan(entry: ScanEntry, data: bytes, settings: Settings, lang: str = "ru") -> None:
     try:
         report = analyze_bytes(data, entry.name, settings=settings, scan_id=entry.scan_id, on_log=entry.lines.append)
         entry.report = report
-        report.ai = explain(report, settings)
+        report.ai = _explain_cached(entry, settings, lang)
     except Exception as exc:  # surfaced to the client as a failed scan
         entry.error = f"{exc.__class__.__name__}: {exc}"
     finally:
@@ -99,7 +127,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         ]
 
     @app.post("/api/scans", status_code=202)
-    async def create_scan(request: Request, file: UploadFile = File(...)) -> dict[str, Any]:
+    async def create_scan(request: Request, file: UploadFile = File(...), lang: str = Lang) -> dict[str, Any]:
         if not scan_limit.allow(_client_key(request)):
             raise HTTPException(429, "Слишком много проверок, подождите минуту")
         limit = settings.max_file_bytes
@@ -119,7 +147,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         name = (file.filename or "file").replace("\\", "/").rsplit("/", 1)[-1][:255] or "file"
         entry = ScanEntry(scan_id=uuid.uuid4().hex[:12], name=name, size=size)
         store.put(entry)
-        threading.Thread(target=_run_scan, args=(entry, data, settings), daemon=True).start()
+        threading.Thread(target=_run_scan, args=(entry, data, settings, lang), daemon=True).start()
         return {"scan_id": entry.scan_id, "status": entry.status}
 
     def _entry(scan_id: str) -> ScanEntry:
@@ -129,16 +157,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return entry
 
     @app.get("/api/scans/{scan_id}")
-    def get_scan(scan_id: str) -> JSONResponse:
+    def get_scan(scan_id: str, lang: str = Lang) -> JSONResponse:
         entry = _entry(scan_id)
         if entry.report and entry.done.is_set():
-            body = entry.report.to_dict()
+            body = localize_report(entry.report.to_dict(), lang)
+            body["ai"] = _explain_cached(entry, settings, lang)
         else:
             body = {
                 "scan_id": scan_id,
                 "status": entry.status,
                 "file": {"name": entry.name, "size": entry.size},
-                "log": [line.to_dict() for line in entry.lines],
+                "log": [{**line.to_dict(), "message": tr(line.message, lang)} for line in entry.lines],
                 "error": entry.error,
             }
         body["status"] = entry.status
@@ -150,7 +179,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(404, "Проверка не найдена")
 
     @app.get("/api/scans/{scan_id}/events")
-    async def events(scan_id: str) -> StreamingResponse:
+    async def events(scan_id: str, lang: str = Lang) -> StreamingResponse:
         entry = _entry(scan_id)
 
         async def gen() -> Any:
@@ -158,13 +187,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             while True:
                 lines = entry.lines
                 while sent < len(lines):
-                    yield f"event: log\ndata: {json.dumps(lines[sent].to_dict(), ensure_ascii=False)}\n\n"
+                    line = {**lines[sent].to_dict(), "message": tr(lines[sent].message, lang)}
+                    yield f"event: log\ndata: {json.dumps(line, ensure_ascii=False)}\n\n"
                     sent += 1
                 if entry.done.is_set() and sent >= len(entry.lines):
                     payload = {
                         "status": entry.status,
                         "error": entry.error,
-                        "verdict": entry.report.verdict.to_dict() if entry.report and entry.report.verdict else None,
+                        "verdict": localize_report(entry.report.to_dict(), lang)["verdict"] if entry.report else None,
                     }
                     yield f"event: done\ndata: {json.dumps(payload, ensure_ascii=False)}\n\n"
                     return
@@ -179,7 +209,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         entry = _entry(scan_id)
         if not entry.report or not entry.done.is_set():
             raise HTTPException(409, "Разбор ещё не завершён")
-        return answer(entry.report, req.question, [t.model_dump() for t in req.history], settings)
+        return answer(entry.report, req.question, [t.model_dump() for t in req.history], settings, req.lang)
 
     @app.get("/app")
     def app_page() -> FileResponse:

@@ -87,3 +87,4 @@ table.ev tr.hl td { background: rgba(0,255,102,.14); }
 .chat-f input { flex: 1; min-width: 0; background: none; border: 0; color: var(--ink-hi); outline: none; font-size: 14px; }
 .chat-f .btn { padding: 10px 16px; min-height: 44px; }
 @media (max-width: 900px) { .chat { position: static; max-height: none; } }
+.hdr-r { display: inline-flex; gap: 14px; align-items: center; }

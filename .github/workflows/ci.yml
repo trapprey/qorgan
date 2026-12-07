@@ -41,7 +41,7 @@ jobs:
       - run: docker build -t qorgan:ci .
       - name: Smoke test
         run: |
-          docker run -d --name q -p 8000:8000 qorgan:ci
+          docker run -d --name qorgan-ci -p 8000:8000 qorgan:ci
           for i in $(seq 1 20); do curl -fs http://127.0.0.1:8000/api/health && break; sleep 1; done
           curl -fs http://127.0.0.1:8000/api/health
-          docker logs q
+          docker logs qorgan-ci

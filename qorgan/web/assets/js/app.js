@@ -1,9 +1,11 @@
-// Qorgan app: upload → live log over SSE → dossier → interrogation chat.
+// Qorgan app: upload → live log over SSE → dossier → interrogation chat (ru / kk).
 // Every string that comes from the analysed file is inserted with textContent, never as HTML.
 (function () {
   "use strict";
   const $ = (id) => document.getElementById(id);
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  const I = window.QI18N;
+  const t = (k, a) => I.t(k, a);
 
   const fromDive = new URLSearchParams(location.search).get("from") === "dive";
   const scene = new window.QorganScene($("scene"), { under: true });
@@ -21,10 +23,15 @@
 
   let current = null;
   let history_ = [];
+  let health = null;
+  let status = "status_ready";
 
-  fetch("/api/health").then((r) => r.json()).then((h) => {
-    $("ai-mode").textContent = h.ai === "claude" ? "ИИ: Claude" : "ИИ: офлайн-режим";
-  }).catch(() => { $("ai-mode").textContent = "API недоступен"; });
+  function setStatus(key) { status = key; $("status-line").textContent = t(key); }
+  function renderHealth() {
+    $("ai-mode").textContent = !health ? t("api_down") : health.ai === "claude" ? t("ai_claude") : t("ai_offline");
+  }
+  fetch("/api/health").then((r) => r.json()).then((h) => { health = h; renderHealth(); }).catch(() => renderHealth());
+  setStatus("status_ready");
 
   function show(view) {
     ["v-upload", "v-analysis", "v-report"].forEach((v) => { $(v).hidden = v !== view; });
@@ -44,14 +51,14 @@
     fd.append("file", file, file.name);
     let res;
     try {
-      res = await fetch("/api/scans", { method: "POST", body: fd });
+      res = await fetch("/api/scans?lang=" + I.lang, { method: "POST", body: fd });
     } catch (e) {
-      $("upload-err").textContent = "Сервер недоступен. Проверьте, что Qorgan запущен.";
+      $("upload-err").textContent = t("server_down");
       return;
     }
     if (!res.ok) {
       const j = await res.json().catch(() => ({}));
-      $("upload-err").textContent = j.detail || ("Ошибка загрузки: " + res.status);
+      $("upload-err").textContent = j.detail ? t(String(j.detail)) : (t("upload_err") + res.status);
       return;
     }
     const { scan_id } = await res.json();
@@ -62,9 +69,9 @@
   // -------------------------------------------------------------- analysis
   function analyse(id, file) {
     show("v-analysis");
-    $("status-line").textContent = "> вскрытие идёт";
+    setStatus("status_running");
     $("a-name").textContent = file.name;
-    $("a-meta").textContent = (file.size / 1024).toFixed(1) + " КБ · запуск не выполняется";
+    $("a-meta").textContent = (file.size / 1024).toFixed(1) + t("meta_no_run");
     const log = $("a-log");
     log.textContent = "";
     let n = 0;
@@ -73,7 +80,7 @@
       n = (n + 1) % 21;
       bar.textContent = "[" + "█".repeat(n) + "░".repeat(20 - n) + "]";
     }, 90);
-    const es = new EventSource("/api/scans/" + id + "/events");
+    const es = new EventSource("/api/scans/" + id + "/events?lang=" + I.lang);
     es.addEventListener("log", (e) => {
       const l = JSON.parse(e.data);
       const li = el("li", l.level);
@@ -85,69 +92,69 @@
       es.close();
       clearInterval(tick);
       bar.textContent = "[" + "█".repeat(20) + "]";
-      const r = await fetch("/api/scans/" + id).then((x) => x.json());
-      setTimeout(() => render(r), 700);
+      const r = await fetchReport(id);
+      setTimeout(() => { history_ = []; clearChat(); render(r); }, 700);
     });
     es.onerror = () => { es.close(); clearInterval(tick); pollUntilDone(id); };
   }
 
+  function fetchReport(id) { return fetch("/api/scans/" + id + "?lang=" + I.lang).then((x) => x.json()); }
+
   async function pollUntilDone(id) {
     for (let i = 0; i < 120; i++) {
-      const r = await fetch("/api/scans/" + id).then((x) => x.json()).catch(() => null);
-      if (r && r.status !== "running") { render(r); return; }
+      const r = await fetchReport(id).catch(() => null);
+      if (r && r.status !== "running") { history_ = []; clearChat(); render(r); return; }
       await new Promise((ok) => setTimeout(ok, 1000));
     }
   }
 
   // ---------------------------------------------------------------- report
-  const TITLES = {
-    malicious: [["Н", ""], ["е", "fa"], ["\n", ""], ["о", ""], ["т", "fb"], ["к", ""], ["р", ""], ["ы", "fa"], ["в", ""], ["а", "fb"], ["й", "fa"]],
+  const TITLE_FX = {
+    ru: [["Н", ""], ["е", "fa"], ["\n", ""], ["о", ""], ["т", "fb"], ["к", ""], ["р", ""], ["ы", "fa"], ["в", ""], ["а", "fb"], ["й", "fa"]],
+    kk: [["А", ""], ["ш", "fa"], ["п", "fb"], ["а", "fa"]],
   };
 
   function render(r) {
     if (r.status === "error") {
       show("v-upload");
-      $("upload-err").textContent = "Разбор не удался: " + (r.error || "неизвестная ошибка");
+      $("upload-err").textContent = t("scan_failed") + (r.error || t("unknown_err"));
       return;
     }
     current = r;
-    history_ = [];
     show("v-report");
-    $("status-line").textContent = "> досье готово";
+    setStatus("status_done");
     const v = r.verdict;
-    const box = $("r-verdict");
-    box.className = "verdict v-" + v.level;
+    $("r-verdict").className = "verdict v-" + v.level;
 
     const chips = $("r-chips"); chips.textContent = "";
     chips.append(el("span", "lvl", "■ " + v.label));
     if (v.family) chips.append(el("span", null, v.family));
     chips.append(el("span", null, r.file.type_label));
-    chips.append(el("span", null, "улик: " + r.evidence.length));
+    chips.append(el("span", null, t("evidence_n") + r.evidence.length));
 
-    const t = $("r-title"); t.textContent = "";
-    if (v.level === "malicious" && !(v.family || "").startsWith("Тестовый")) {
-      t.setAttribute("aria-label", "Не открывай");
-      TITLES.malicious.forEach(([ch, cls]) => {
-        if (ch === "\n") { t.append(el("br")); return; }
-        const s = el("span", cls || null, ch); s.setAttribute("aria-hidden", "true"); t.append(s);
+    const tt = $("r-title"); tt.textContent = "";
+    const isTest = r.findings.some((f) => f.rule_id === "QRG-TST-001");
+    if (v.level === "malicious" && !isTest) {
+      tt.setAttribute("aria-label", t("dont_open"));
+      TITLE_FX[I.lang].forEach(([ch, cls]) => {
+        if (ch === "\n") { tt.append(el("br")); return; }
+        const s = el("span", cls || null, ch); s.setAttribute("aria-hidden", "true"); tt.append(s);
       });
     } else {
-      t.removeAttribute("aria-label");
-      t.textContent = v.level === "malicious" ? "Тестовая угроза" : v.level === "suspicious" ? "Осторожно" : "Угроз не найдено";
+      tt.removeAttribute("aria-label");
+      tt.textContent = v.level === "malicious" ? t("t_test") : v.level === "suspicious" ? t("t_susp") : t("t_clean");
     }
     $("r-headline").textContent = "> " + v.headline;
     const filled = Math.round(v.score / 10);
     const risk = $("r-risk");
     risk.textContent = "RISK [" + "█".repeat(filled) + "░".repeat(10 - filled) + "] " + v.score + "/100";
-    risk.setAttribute("aria-label", "Риск " + v.score + " из 100");
+    risk.setAttribute("aria-label", t("risk_aria", v.score));
 
-    // AI explanation
     const ai = r.ai || {};
-    $("r-ai-prov").textContent = ai.provider === "claude" ? "claude · " + (ai.model || "") : "офлайн-режим";
-    $("chat-prov").textContent = ai.provider === "claude" ? "claude" : "офлайн";
-    renderCited($("r-ai"), ai.text || "Объяснение недоступно.");
+    $("r-ai-prov").textContent = ai.provider === "claude" ? "claude · " + (ai.model || "") : t("prov_offline");
+    $("chat-prov").textContent = ai.provider === "claude" ? "claude" : t("chat_offline");
+    renderCited($("r-ai"), ai.text || t("no_expl"));
 
-    // findings
     const fl = $("r-findings"); fl.textContent = "";
     const evById = {};
     r.evidence.forEach((e) => { evById[e.id] = e; });
@@ -170,36 +177,39 @@
       fl.append(li);
     });
 
-    // advice + caveats
     const adv = $("r-advice"); adv.textContent = "";
     v.advice.forEach((a) => adv.append(el("li", null, a)));
     $("r-advice-box").hidden = !v.advice.length;
     const cav = $("r-caveats"); cav.textContent = "";
     v.caveats.forEach((c) => cav.append(el("li", null, c)));
 
-    // evidence table
     const tb = $("r-evidence"); tb.textContent = "";
     r.evidence.forEach((e) => {
       const tr = el("tr"); tr.id = "ev-" + e.id;
       tr.append(el("td", null, e.id), el("td", null, e.detail || e.kind), el("td", null, e.location), el("td", null, e.value));
       tb.append(tr);
     });
-    $("r-ev-count").textContent = r.evidence.length + " шт.";
+    $("r-ev-count").textContent = r.evidence.length + t("pcs");
 
-    // passport
     const pp = $("r-passport"); pp.textContent = "";
     const add = (k, val) => { pp.append(el("dt", null, k), el("dd", null, String(val))); };
-    add("Имя", r.file.name); add("Тип", r.file.type_label); add("Размер", r.file.size + " байт");
-    add("SHA-256", r.file.sha256); add("MD5", r.file.md5); add("Энтропия", r.file.entropy);
-    add("Разбор", (r.duration_ms || 0) + " мс · движок " + r.engine_version);
-    if (r.facts && r.facts.pe) add("PE", (r.facts.pe.arch || "") + (r.facts.pe.signed ? " · подписан" : " · без подписи") + " · импортов " + (r.facts.pe.imports || 0));
+    add(t("p_name"), r.file.name); add(t("p_type"), r.file.type_label); add(t("p_size"), r.file.size + t("p_bytes"));
+    add("SHA-256", r.file.sha256); add("MD5", r.file.md5); add(t("p_entropy"), r.file.entropy);
+    add(t("p_scan"), (r.duration_ms || 0) + t("p_ms") + r.engine_version);
+    if (r.facts && r.facts.pe) {
+      add("PE", (r.facts.pe.arch || "") + (r.facts.pe.signed ? t("p_signed") : t("p_unsigned")) + t("p_imports") + (r.facts.pe.imports || 0));
+    }
+    renderSuggestions();
+  }
 
-    // suggested questions
+  function renderSuggestions() {
+    if (!current) return;
     const sg = $("chat-sugg"); sg.textContent = "";
-    const qs = v.level === "clean"
-      ? ["Можно ли открывать?", "Что ты проверил?", "Есть ли сетевые адреса?"]
-      : ["Что он крадёт?", "Куда отправляет данные?", "Он останется в системе?", "Я уже открыл — что делать?"];
+    const qs = current.verdict.level === "clean" ? t("q_clean") : t("q_bad");
     qs.forEach((q) => { const b = el("button", null, "> " + q); b.type = "button"; b.addEventListener("click", () => ask(q)); sg.append(b); });
+  }
+
+  function clearChat() {
     const log = $("chat-log");
     while (log.children.length > 1) log.lastChild.remove();
   }
@@ -207,7 +217,7 @@
   function citeBtn(id) {
     const b = el("button", "cite", id);
     b.type = "button";
-    b.title = "Показать улику " + id;
+    b.title = t("show_ev") + id;
     b.addEventListener("click", () => highlight(id));
     return b;
   }
@@ -240,32 +250,42 @@
     const me = el("div", "msg me");
     me.append(el("span", "who", "you> "), document.createTextNode(q));
     log.append(me);
-    const wait = el("div", "msg ai wait", "qorgan.ai> допрашиваю…");
+    const wait = el("div", "msg ai wait", t("asking"));
     log.append(wait);
     log.scrollTop = log.scrollHeight;
     let res;
     try {
       res = await fetch("/api/scans/" + current.scan_id + "/chat", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: q, history: history_.slice(-8) }),
+        body: JSON.stringify({ question: q, history: history_.slice(-8), lang: I.lang }),
       }).then((x) => x.json());
     } catch (err) {
-      res = { text: "Сервер недоступен." };
+      res = { text: t("server_down") };
     }
     wait.remove();
     const msg = el("div", "msg ai");
     msg.append(el("span", "who accent", "qorgan.ai> "));
     const body = el("span");
-    renderCited(body, res.text || res.detail || "Нет ответа.");
+    renderCited(body, res.text || (res.detail ? t(String(res.detail)) : t("no_answer")));
     msg.append(body);
-    if (res.citations && res.citations.length) msg.append(el("span", "src", "↳ улики: " + res.citations.join(", ")));
+    if (res.citations && res.citations.length) msg.append(el("span", "src", t("evidence_ref") + res.citations.join(", ")));
     log.append(msg);
     log.scrollTop = log.scrollHeight;
     history_.push({ role: "user", content: q }, { role: "assistant", content: res.text || "" });
   }
 
+  // --------------------------------------------------------------- language
+  window.addEventListener("qorgan:lang", async () => {
+    setStatus(status);
+    renderHealth();
+    if (current && !$("v-report").hidden) {
+      const r = await fetchReport(current.scan_id).catch(() => null);
+      if (r && r.verdict) render(r);
+    }
+  });
+
   // --------------------------------------------------------------- actions
-  $("btn-new").addEventListener("click", () => { current = null; show("v-upload"); $("status-line").textContent = "> карантин готов"; });
+  $("btn-new").addEventListener("click", () => { current = null; show("v-upload"); setStatus("status_ready"); });
   $("btn-json").addEventListener("click", () => {
     if (!current) return;
     const blob = new Blob([JSON.stringify(current, null, 2)], { type: "application/json" });
@@ -280,7 +300,8 @@
     await fetch("/api/scans/" + current.scan_id, { method: "DELETE" });
     current = null;
     show("v-upload");
-    $("upload-err").textContent = "Отчёт удалён с сервера.";
+    setStatus("status_ready");
+    $("upload-err").textContent = t("deleted");
   });
 
   void scene;

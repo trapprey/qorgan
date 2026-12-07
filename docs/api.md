@@ -2,6 +2,8 @@
 
 Базовый адрес: `http://127.0.0.1:8000`. Интерактивная документация — `/api/docs`.
 
+Все эндпоинты отчёта принимают язык: `?lang=ru` (по умолчанию) или `?lang=kk`. В чате язык передаётся полем `lang`.
+
 ## `POST /api/scans`
 
 `multipart/form-data`, поле `file`. Ответ `202`:
@@ -52,7 +54,7 @@ data: {"status": "done", "verdict": {"level": "malicious", "score": 97, ...}}
 ## `POST /api/scans/{id}/chat`
 
 ```json
-{"question": "Куда он отправляет данные?", "history": [{"role": "user", "content": "…"}, {"role": "assistant", "content": "…"}]}
+{"question": "Куда он отправляет данные?", "lang": "ru", "history": [{"role": "user", "content": "…"}, {"role": "assistant", "content": "…"}]}
 ```
 
 Ответ:

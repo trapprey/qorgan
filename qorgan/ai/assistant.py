@@ -13,6 +13,7 @@ from qorgan.core.models import Report
 log = logging.getLogger("qorgan.ai")
 
 MAX_HISTORY = 8
+NOTE = {"ru": "ИИ недоступен, ответ без нейросети", "kk": "ЖИ қолжетімсіз, жауап нейрожелісіз берілді"}
 MAX_QUESTION = 1000
 
 
@@ -42,9 +43,16 @@ def _result(text: str, report: Report, provider: str, model: str | None, note: s
     return out
 
 
-def explain(report: Report, settings: Settings | None = None) -> dict[str, Any]:
+LANG_HINT = {
+    "ru": "Отвечай на русском языке.",
+    "kk": "Жауапты тек қазақ тілінде жаз (Отвечай только на казахском языке). Термин-тегтерді аудармай қалдыр.",
+}
+
+
+def explain(report: Report, settings: Settings | None = None, lang: str = "ru") -> dict[str, Any]:
     """Plain-language explanation of a finished report."""
     settings = settings or load_settings()
+    hint = LANG_HINT.get(lang, LANG_HINT["ru"])
     if settings.ai_enabled:
         try:
             text = _call(
@@ -53,7 +61,7 @@ def explain(report: Report, settings: Settings | None = None) -> dict[str, Any]:
                     {
                         "role": "user",
                         "content": wrap_report(report) + "\n\nОбъясни результат проверки: 2–3 предложения итога, затем что делает файл "
-                        "(со ссылками на улики) и что делать пользователю.",
+                        "(со ссылками на улики) и что делать пользователю. " + hint,
                     }
                 ],
             )
@@ -61,16 +69,19 @@ def explain(report: Report, settings: Settings | None = None) -> dict[str, Any]:
                 return _result(text, report, "claude", settings.ai_model)
         except Exception as exc:  # network, auth, rate limits — fall back, never fail the scan
             log.warning("AI explain failed, using offline mode: %s", exc.__class__.__name__)
-            return _result(offline.explain(report), report, "offline", None, note="ИИ недоступен, ответ без нейросети")
-    return _result(offline.explain(report), report, "offline", None)
+            return _result(offline.explain(report, lang), report, "offline", None, note=NOTE[lang])
+    return _result(offline.explain(report, lang), report, "offline", None)
 
 
-def answer(report: Report, question: str, history: list[dict[str, str]] | None = None, settings: Settings | None = None) -> dict[str, Any]:
+def answer(
+    report: Report, question: str, history: list[dict[str, str]] | None = None, settings: Settings | None = None, lang: str = "ru"
+) -> dict[str, Any]:
     """Answer a user's question about one report, citing evidence."""
     settings = settings or load_settings()
     question = (question or "").strip()[:MAX_QUESTION]
     if not question:
-        return {"text": "Задайте вопрос о файле.", "citations": [], "provider": "none", "model": None}
+        empty = "Файл туралы сұрақ қойыңыз." if lang == "kk" else "Задайте вопрос о файле."
+        return {"text": empty, "citations": [], "provider": "none", "model": None}
     if settings.ai_enabled:
         msgs: list[dict[str, str]] = [
             {"role": "user", "content": wrap_report(report)},
@@ -81,7 +92,7 @@ def answer(report: Report, question: str, history: list[dict[str, str]] | None =
             content = str(turn.get("content", ""))[: MAX_QUESTION * 4]
             if content:
                 msgs.append({"role": role, "content": content})
-        msgs.append({"role": "user", "content": question})
+        msgs.append({"role": "user", "content": question + "\n\n" + LANG_HINT.get(lang, LANG_HINT["ru"])})
         merged: list[dict[str, str]] = []
         for m in msgs:  # the API requires alternating roles
             if merged and merged[-1]["role"] == m["role"]:
@@ -95,5 +106,5 @@ def answer(report: Report, question: str, history: list[dict[str, str]] | None =
                 return _result(text, report, "claude", settings.ai_model)
         except Exception as exc:
             log.warning("AI answer failed, using offline mode: %s", exc.__class__.__name__)
-            return _result(offline.answer(report, question), report, "offline", None, note="ИИ недоступен, ответ без нейросети")
-    return _result(offline.answer(report, question), report, "offline", None)
+            return _result(offline.answer(report, question, lang), report, "offline", None, note=NOTE[lang])
+    return _result(offline.answer(report, question, lang), report, "offline", None)
