@@ -2,7 +2,7 @@
 
 # QORGAN
 
-**Проверка подозрительных файлов с ИИ — без запуска файла.**
+**Проверка подозрительных файлов с ИИ - без запуска файла.**
 Статический реверс · вердикт по правилам MITRE ATT&CK · ИИ-объяснение со ссылками на улики
 
 [![CI](https://github.com/trapprey/qorgan/actions/workflows/ci.yml/badge.svg)](https://github.com/trapprey/qorgan/actions/workflows/ci.yml)
