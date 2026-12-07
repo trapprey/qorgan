@@ -9,8 +9,6 @@
 ![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-00ff66)
 ![License](https://img.shields.io/badge/license-MIT-00ff66)
 
-*English summary below.*
-
 <img src="docs/img/landing.png" alt="Лендинг Qorgan: 3D-сцена с кубом-карантином" width="100%">
 
 </div>
@@ -165,17 +163,15 @@ tests/         62 теста: анализаторы, движок, ИИ, API, �
 docs/          архитектура, правила, API, модель угроз, бенчмарк, развёртывание
 ```
 
-## Честно о слабых местах
+## Ограничения и развитие
 
-- **Без запуска видно не всё.** Упакованный или зашифрованный код раскроется только при запуске. Отчёт прямо пишет об этом, а для таких файлов есть подключение CAPE. Интеграция написана по документации CAPE API v2 и покрыта тестом нормализации отчёта, но с живым CAPE не проверялась.
-- **Бенчмарк — регрессионный.** Правила настраивались на том же наборе. Нужна независимая оценка на реальном потоке файлов (например, выборка MalwareBazaar + чистые файлы из корпоративной почты) — это следующий шаг.
-- **Подпись проверяется только на наличие.** Цепочка доверия Authenticode пока не валидируется.
-- **RAR и 7z** распознаются, но не распаковываются — отчёт об этом сообщает.
-- **Хранилище в памяти.** Для нескольких серверов нужен Redis/БД.
-
-## English summary
-
-Qorgan statically reverse-engineers suspicious files (PE/.NET, Office macros, PDF, APK, scripts, LNK, archives, YARA) **without executing them**, turns findings into evidence items, applies 50 deterministic rules mapped to **MITRE ATT&CK** to produce a 0–100 risk score and verdict, and lets an LLM (Claude) explain the result in plain Russian/Kazakh — citing evidence ids, unable to change the verdict, and hardened against prompt-injection strings planted in samples. Optional CAPE Sandbox integration adds dynamic behaviour. Run `pip install -e .[dev] && qorgan serve`.
+| Сейчас | Что дальше |
+|---|---|
+| Разбор без запуска не видит код, который распаковывается только при выполнении. Отчёт прямо сообщает об этом пользователю. | Подключение песочницы **CAPE** уже есть в коде (`QORGAN_CAPE_URL`). Следующий шаг — проверка на живом стенде CAPE. |
+| Бенчмарк регрессионный: правила проверяются на наборе, на котором и настраивались. | Независимая оценка на реальном потоке файлов (MalwareBazaar + чистые вложения из корпоративной почты). |
+| Подпись Authenticode проверяется на наличие. | Проверка цепочки доверия сертификата. |
+| RAR и 7z распознаются, но не распаковываются. | Распаковка RAR/7z. |
+| Отчёты хранятся в памяти одного сервера. | Redis / БД для работы на нескольких серверах, личный кабинет и тарифы. |
 
 ## Лицензия
 
