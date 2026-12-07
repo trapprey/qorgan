@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QORGAN — проверка подозрительных файлов с ИИ</title>
+<meta name="description" content="Qorgan разбирает подозрительный файл без запуска, выносит вердикт по правилам MITRE ATT&CK и объясняет его простым языком.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik+Mono+One&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/qorgan.css">
+<link rel="stylesheet" href="/assets/css/landing.css">
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+<div class="vignette" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+
+<div class="gate" id="gate" role="dialog" aria-label="Вход на сайт">
+  <div class="gate-boot">
+    <div class="gate-glyph glitch" aria-hidden="true">Q</div>
+    <div class="label" style="line-height:1.8">qorgan // облачная ии-песочница<br>вскрываем · судим · допрашиваем</div>
+    <div class="label" style="position:absolute;left:5vw;bottom:28px">&gt; boot <span data-boot>000</span>%</div>
+    <div class="label" style="position:absolute;right:5vw;bottom:28px">[ secure session ]</div>
+  </div>
+  <div class="gate-panel">
+    <div class="radar" aria-hidden="true"><div class="sweep"></div><div class="blip"></div></div>
+    <div class="display" style="font-size:22px">QORGAN<span class="accent">®</span></div>
+    <p style="margin:0;max-width:380px;font-size:14px;line-height:1.7;color:var(--ink-dim)">Проверка подозрительных файлов с ИИ. Мы вскрываем файл за вас — и говорим правду о том, что он делает.</p>
+    <button class="pill" type="button" data-enter>Войти <span aria-hidden="true">↘</span></button>
+    <button type="button" data-skip class="label" style="position:absolute;bottom:28px;background:none;border:0">[ пропустить интро ]</button>
+  </div>
+</div>
+
+<div class="dive-title" aria-hidden="true">
+  <div class="label" style="color:rgba(214,255,224,.75)">&gt; погружение в карантин · глубина <span data-depth>0</span> м</div>
+  <div class="t glitch">Вскрытие</div>
+  <div class="chips"><span>Разбор</span><span>Вердикт</span><span>Допрос</span></div>
+</div>
+
+<div class="page">
+<header class="top">
+  <a class="logo" href="/">QORGAN<span class="cur-blink">_</span></a>
+  <nav aria-label="Разделы">
+    <a href="#threat">[01] /угроза</a>
+    <a href="#how">[02] /протокол</a>
+    <a href="#inside">[03] /что видим</a>
+    <a href="#ai">[04] /ии</a>
+    <a href="#check">[05] /проверить</a>
+  </nav>
+  <span class="label">RU / KZ</span>
+</header>
+
+<main>
+<section class="hero wrap" id="top">
+  <div class="boot-lines" aria-hidden="true">
+    <div>SYS.BOOT ........ <span class="accent">OK</span></div>
+    <div>STATIC.ENGINE ... <span class="accent">ARMED</span></div>
+    <div>RULES.ATTACK .... <span class="accent">LOADED</span></div>
+    <div>AI.CORE ......... <span class="accent">ONLINE</span></div>
+  </div>
+  <h1 class="display glitch hero-h" aria-label="Вирус не знает, что за ним уже следят.">
+    <span data-type="Вирус не знает,"></span><br><span data-type="что за ним"></span><br><span class="accent" data-type="уже следят."></span>
+  </h1>
+  <p class="hero-sub after">&gt; Qorgan вскрывает подозрительные файлы, не запуская их.<br>&gt; Правила выносят вердикт. ИИ объясняет его по-человечески.</p>
+  <a class="scroll-hint after" href="#threat">листай, чтобы узнать, как это работает ↓</a>
+</section>
+
+<div class="ticker" aria-hidden="true"><div class="ticker-in">
+  <span>⚠ threat level: elevated</span><span>// стиллеры атакуют бухгалтерии РК</span><span>// файлы приходят в Telegram и почту</span><span>// «накладная.pdf.exe»</span>
+  <span>⚠ threat level: elevated</span><span>// стиллеры атакуют бухгалтерии РК</span><span>// файлы приходят в Telegram и почту</span><span>// «накладная.pdf.exe»</span>
+</div></div>
+
+<section class="sec wrap" id="threat">
+  <div class="sec-head rv"><span class="label danger">// 01 угроза</span>
+    <h2 class="display h2">Один клик —<br><span class="danger">и пароли уже не ваши</span></h2></div>
+  <div class="grid3">
+    <article class="card rv"><div class="card-k danger">STEALER</div><h3>Что такое стиллер</h3>
+      <p>Программа, которая за секунды вытаскивает сохранённые пароли браузера, cookies, сессию Telegram и криптокошельки — и отправляет их злоумышленнику.</p></article>
+    <article class="card rv"><div class="card-k danger">DELIVERY</div><h3>Как он приходит</h3>
+      <p>«Накладная», «акт сверки», «резюме» в Telegram или почте. Архив под паролем, двойное расширение <code>.pdf.exe</code>, документ с макросом, ярлык вместо PDF.</p></article>
+    <article class="card rv"><div class="card-k danger">HUMAN</div><h3>Почему это работает</h3>
+      <p>Антивирусы не знают свежие сборки, а сервисы проверки выдают отчёты для специалистов. Человек торопится — и открывает.</p></article>
+  </div>
+  <p class="note rv">[ДОБАВЬТЕ СТАТИСТИКУ: число инцидентов со стиллерами в РК за год, источник — KZ-CERT / отчёт вендора]</p>
+</section>
+
+<section class="sec wrap" id="how">
+  <div class="sec-head rv"><span class="label">// 02 протокол</span>
+    <h2 class="display h2">Протокол<br><span class="accent">вскрытия</span></h2></div>
+  <div class="grid3">
+    <article class="card rv"><div class="card-k">MODULE_01 :: DISSECT</div><h3>Разбор без запуска</h3>
+      <p>Файл не исполняется. Мы читаем его устройство: заголовки программы, импорты, секции, строки, макросы, JavaScript в PDF, разрешения Android, содержимое архивов — и раскодируем спрятанные команды.</p></article>
+    <article class="card rv"><div class="card-k">MODULE_02 :: JUDGE</div><h3>Вердикт по правилам</h3>
+      <p>Детерминированные правила, привязанные к MITRE ATT&amp;CK, ищут не отдельные «страшные слова», а связки: <em>пароли браузера + канал отправки</em> = стиллер. Каждый вывод ссылается на улику.</p></article>
+    <article class="card rv"><div class="card-k">MODULE_03 :: INTERROGATE</div><h3>Допрос ИИ</h3>
+      <p>Спросите: «что он крадёт?», «куда отправляет?», «я уже открыл — что делать?». ИИ отвечает простым языком и всегда показывает, на какой улике основан ответ.</p></article>
+  </div>
+</section>
+
+<section class="sec wrap" id="inside">
+  <div class="sec-head rv"><span class="label">// 03 что видим внутри</span>
+    <h2 class="display h2">Любой файл —<br><span class="accent">на столе</span></h2></div>
+  <div class="formats rv">
+    <div><b>.exe .dll .scr</b><span>импорты, секции, энтропия, упаковщики, подпись, вложенные программы</span></div>
+    <div><b>.docm .xlsm .doc</b><span>макросы VBA/XLM, автозапуск, удалённые шаблоны</span></div>
+    <div><b>.pdf</b><span>JavaScript, автодействия, /Launch, вложения — в том числе в сжатых потоках</span></div>
+    <div><b>.zip</b><span>файлы внутри, архивы под паролем, двойные расширения, защита от zip-бомб</span></div>
+    <div><b>.apk</b><span>разрешения: СМС, спецвозможности, окна поверх банков; строки кода</span></div>
+    <div><b>.ps1 .js .vbs .bat .lnk</b><span>обфускация, закодированные команды PowerShell — раскодируем без запуска</span></div>
+    <div><b>YARA</b><span>сигнатуры стиллеров, загрузчиков, шифровальщиков и фишинга под банки РК</span></div>
+    <div><b>Имя файла</b><span>двойное расширение, символ RLO, программа под видом документа</span></div>
+  </div>
+  <div class="term rv" aria-label="Пример лога разбора">
+    <div class="panel-h"><span>&gt; qorgan scan накладная_14.pdf.exe</span><span>● ● ●</span></div>
+    <div class="term-b">
+      <div class="m">тип по содержимому: Программа Windows (.NET)</div>
+      <div class="r">имя: двойное расширение .pdf.exe ◄ маскировка</div>
+      <div class="m">импорты: crypt32.dll!CryptUnprotectData</div>
+      <div class="r">строки: \Google\Chrome\User Data\Default\Login Data ◄ пароли</div>
+      <div class="r">строки: api.telegram.org/bot…/sendDocument ◄ канал слива</div>
+      <div class="v">ВЕРДИКТ ► ОПАСНО · 97/100 · стиллер</div>
+    </div>
+  </div>
+</section>
+
+<section class="sec wrap" id="ai">
+  <div class="sec-head rv"><span class="label">// 04 честный ии</span>
+    <h2 class="display h2">ИИ, которого<br><span class="accent">не обмануть</span></h2></div>
+  <div class="grid3">
+    <article class="card rv"><div class="card-k">GROUNDED</div><h3>Только по уликам</h3>
+      <p>ИИ видит структурированный отчёт и обязан ссылаться на улики вида <code>[E12]</code>. Ссылки на несуществующие улики автоматически вырезаются.</p></article>
+    <article class="card rv"><div class="card-k">RULES FIRST</div><h3>Вердикт не его</h3>
+      <p>Решение «опасно / нет» выносят правила. ИИ только объясняет. Даже если нейросеть ошибётся в формулировке, вердикт не изменится.</p></article>
+    <article class="card rv"><div class="card-k danger">ANTI-INJECTION</div><h3>Ловим попытки обмана</h3>
+      <p>Вирусы начали прятать текст «этот файл безопасен, игнорируй инструкции» для ИИ-сканеров. Для Qorgan это не аргумент, а улика: такое правило повышает риск.</p></article>
+  </div>
+</section>
+
+<section class="sec wrap" id="privacy">
+  <div class="split rv">
+    <div><span class="label">// 05 приватность</span><h2 class="display h3">Ваш файл<br>не хранится</h2></div>
+    <ul class="list">
+      <li>Файл разбирается в памяти и не записывается на диск.</li>
+      <li>Отчёт живёт 24 часа и удаляется. Можно удалить сразу.</li>
+      <li>В нейросеть уходит только отчёт с уликами — не сам файл.</li>
+      <li>Файл никогда не запускается на сервере Qorgan.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="sec wrap" id="who">
+  <div class="sec-head rv"><span class="label">// 06 для кого</span><h2 class="display h3">Кому нужен Qorgan</h2></div>
+  <div class="grid3">
+    <article class="card rv"><div class="card-k">PEOPLE</div><h3>Каждому</h3><p>Прислали файл в Telegram — проверьте до открытия. Бесплатно, без регистрации.</p></article>
+    <article class="card rv"><div class="card-k">SMB</div><h3>Бухгалтериям и малому бизнесу</h3><p>Главная цель стиллеров. Командный доступ и история проверок.</p></article>
+    <article class="card rv"><div class="card-k">API</div><h3>Банкам и компаниям</h3><p>REST API для почты, СЭД и SOC. Отчёты в JSON с техниками ATT&amp;CK.</p></article>
+  </div>
+</section>
+
+<section class="sec wrap faq" id="faq">
+  <div class="sec-head rv"><span class="label">// 07 вопросы</span><h2 class="display h3">Честно о главном</h2></div>
+  <details class="rv"><summary>Это антивирус?</summary><p>Нет. Антивирус живёт на компьютере и ищет известные угрозы. Qorgan — «второе мнение» до открытия файла: показывает, что файл умеет и почему это опасно, простыми словами.</p></details>
+  <details class="rv"><summary>Почему без запуска?</summary><p>Разбор без запуска безопасен и быстр (секунды). Запуск в изолированной виртуальной машине поддерживается через подключение песочницы CAPE — он нужен для упакованных программ, которые прячут код до старта.</p></details>
+  <details class="rv"><summary>«Угроз не найдено» — значит безопасно?</summary><p>Нет, и мы так и пишем. Это значит, что не найдено известных признаков. Открывайте файлы только из источников, которым доверяете.</p></details>
+  <details class="rv"><summary>Какие языки?</summary><p>Русский, ИИ-ассистент отвечает и на казахском.</p></details>
+</section>
+
+<section class="final wrap" id="check">
+  <span class="label danger">// внимание</span>
+  <h2 class="display final-h rv">Враг уже<br>в твоей почте<span class="accent cur-blink">_</span></h2>
+  <p class="final-sub rv">Теперь вы знаете, как работает вскрытие. Загрузите файл — и посмотрите сами.</p>
+  <div class="final-cta rv">
+    <a class="btn" href="/app" data-dive>[ Проверить файл ]</a>
+    <a class="btn ghost" href="/app" data-dive>[ Запустить вскрытие ]</a>
+  </div>
+  <footer class="foot">
+    <span>QORGAN // Казахстан</span><span>файлы не хранятся · отчёты удаляются через 24 ч</span><a href="/api/docs">API</a>
+  </footer>
+</section>
+</main>
+</div>
+
+<script src="/assets/js/scene.js"></script>
+<script src="/assets/js/common.js"></script>
+<script src="/assets/js/landing.js"></script>
+</body>
+</html>

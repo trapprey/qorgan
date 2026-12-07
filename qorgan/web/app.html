@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QORGAN — вскрытие файла</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik+Mono+One&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/qorgan.css">
+<link rel="stylesheet" href="/assets/css/app.css">
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+<div class="dim" aria-hidden="true"></div>
+<div class="vignette" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+
+<div class="dive-title" aria-hidden="true">
+  <div class="label" style="color:rgba(214,255,224,.75)">&gt; погружение в карантин · глубина <span data-depth>60</span> м</div>
+  <div class="t glitch">Вскрытие</div>
+  <div class="chips"><span>Разбор</span><span>Вердикт</span><span>Допрос</span></div>
+</div>
+
+<div class="page" id="page">
+<header class="top">
+  <a class="logo" href="/">QORGAN<span class="cur-blink">_</span></a>
+  <span class="label" id="status-line">&gt; карантин готов</span>
+  <span class="label" id="ai-mode">ИИ: …</span>
+</header>
+
+<main class="wrap app">
+  <!-- 1. upload -->
+  <section id="v-upload" class="view">
+    <span class="label">// загрузка в карантин</span>
+    <h1 class="display h1">Брось файл<br><span class="accent">на стол</span></h1>
+    <label class="drop" id="drop" for="file">
+      <div class="panel-h"><span>root@qorgan: ~/quarantine</span><span>● ● ●</span></div>
+      <div class="drop-b">
+        <div><span class="accent">root@qorgan</span>:~# upload <span style="color:var(--ink-hi)">./suspect_file</span><span class="accent cur-blink">█</span></div>
+        <div class="label" style="text-transform:none">перетащите файл сюда или нажмите · .exe .dll .zip .docm .xlsm .pdf .apk .ps1 .js .vbs .bat .lnk · до <span id="max-mb">64</span> МБ</div>
+        <span class="btn" style="margin-top:18px">[ Выбрать файл ]</span>
+      </div>
+      <input id="file" type="file" class="sr-only">
+    </label>
+    <ul class="facts">
+      <li>Файл <b>не запускается</b> — только разбор устройства.</li>
+      <li>Файл <b>не сохраняется</b> на диск, отчёт удаляется через 24 часа.</li>
+      <li>В нейросеть уходит <b>только отчёт</b>, не сам файл.</li>
+    </ul>
+    <p class="err" id="upload-err" role="alert"></p>
+  </section>
+
+  <!-- 2. analysis -->
+  <section id="v-analysis" class="view" hidden>
+    <span class="label">// target</span>
+    <h1 class="display h1 glitch break" id="a-name">file</h1>
+    <p class="label" id="a-meta"></p>
+    <div class="progress" aria-live="polite"><span>DISSECTION</span><span id="a-bar" class="accent">[░░░░░░░░░░░░░░░░░░░░]</span></div>
+    <div class="panel log">
+      <div class="panel-h"><span>&gt; tail -f analysis.log</span><span class="danger"><span class="cur-blink">●</span> REC</span></div>
+      <ol class="log-b" id="a-log"></ol>
+    </div>
+  </section>
+
+  <!-- 3. report -->
+  <section id="v-report" class="view" hidden>
+    <div class="verdict" id="r-verdict">
+      <div class="chips-row" id="r-chips"></div>
+      <h1 class="display vtitle" id="r-title"></h1>
+      <p class="vhead" id="r-headline"></p>
+      <div class="risk" id="r-risk" role="img"></div>
+    </div>
+
+    <div class="cols">
+      <div class="col-main">
+        <section class="panel blk">
+          <div class="panel-h"><span>&gt; объяснение ии</span><span id="r-ai-prov"></span></div>
+          <div class="blk-b ai-text" id="r-ai"></div>
+        </section>
+
+        <section class="blk">
+          <h2 class="h-sec">// улики и выводы</h2>
+          <ol class="findings" id="r-findings"></ol>
+          <p class="label" id="r-nofind" hidden>Ни одно правило не сработало.</p>
+        </section>
+
+        <section class="panel blk advice" id="r-advice-box">
+          <div class="panel-h"><span class="accent">// protocol: что делать</span></div>
+          <ol class="blk-b" id="r-advice"></ol>
+        </section>
+
+        <section class="blk">
+          <h2 class="h-sec">// ограничения проверки</h2>
+          <ul class="caveats" id="r-caveats"></ul>
+        </section>
+
+        <section class="panel blk">
+          <div class="panel-h"><span>&gt; все улики</span><span id="r-ev-count"></span></div>
+          <div class="table-box"><table class="ev">
+            <thead><tr><th>ID</th><th>Что</th><th>Где</th><th>Значение</th></tr></thead>
+            <tbody id="r-evidence"></tbody>
+          </table></div>
+        </section>
+
+        <section class="panel blk">
+          <div class="panel-h"><span>&gt; паспорт файла</span></div>
+          <dl class="blk-b passport" id="r-passport"></dl>
+        </section>
+
+        <div class="actions">
+          <button class="btn" type="button" id="btn-new">[ Новый файл ]</button>
+          <button class="btn ghost" type="button" id="btn-json">[ Скачать отчёт JSON ]</button>
+          <button class="btn ghost" type="button" id="btn-del">[ Удалить отчёт ]</button>
+        </div>
+      </div>
+
+      <aside class="panel chat" aria-label="Допрос: вопросы ИИ о файле">
+        <div class="panel-h"><span class="chat-t">ДОПРОС<span class="accent">.ai</span></span><span id="chat-prov"></span></div>
+        <div class="chat-log" id="chat-log" aria-live="polite">
+          <div class="msg ai"><span class="who accent">qorgan.ai&gt;</span> Объект вскрыт. Улики собраны. Спрашивай — отвечу со ссылкой на улики.</div>
+        </div>
+        <div class="sugg" id="chat-sugg"></div>
+        <form class="chat-f" id="chat-f">
+          <label for="chat-q" class="sr-only">Вопрос о файле</label>
+          <span style="color:var(--amber)">you&gt;</span>
+          <input id="chat-q" maxlength="1000" autocomplete="off" placeholder="допроси этот файл…">
+          <button class="btn" type="submit" aria-label="Отправить">EXEC</button>
+        </form>
+      </aside>
+    </div>
+  </section>
+</main>
+</div>
+
+<script src="/assets/js/scene.js"></script>
+<script src="/assets/js/common.js"></script>
+<script src="/assets/js/app.js"></script>
+</body>
+</html>
