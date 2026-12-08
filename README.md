@@ -9,6 +9,8 @@
 ![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-00ff66)
 ![License](https://img.shields.io/badge/license-MIT-00ff66)
 
+**[▶ Открыть Qorgan](https://qorgan-x74h.onrender.com)** · **[Попробовать на примере «Расписание.pdf.exe»](https://qorgan-x74h.onrender.com/app?example=exe)**
+
 <img src="docs/img/landing.png" alt="Лендинг Qorgan: 3D-сцена с кубом-карантином" width="100%">
 
 </div>
