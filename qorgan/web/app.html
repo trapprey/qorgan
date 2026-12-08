@@ -46,6 +46,16 @@
       </div>
       <input id="file" type="file" class="sr-only">
     </label>
+    <p class="upl-hint" data-l="ru">Файл отправится на наш сервер для проверки. Для пробы возьмите учебный пример ниже и не загружайте личные документы.</p>
+    <p class="upl-hint" data-l="kk">Файл тексеру үшін біздің серверге жіберіледі. Сынап көру үшін төмендегі оқу мысалын алыңыз, жеке құжаттарды жүктемеңіз.</p>
+    <div class="examples">
+      <span class="label"><span data-l="ru">// попробовать на примере — без своего файла</span><span data-l="kk">// мысалмен көру — өз файлыңызсыз</span></span>
+      <div class="ex-row">
+        <button type="button" class="ex" data-example="exe"><b>Расписание.pdf.exe</b><span data-l="ru">выглядит как PDF, а внутри программа</span><span data-l="kk">PDF сияқты, ал ішінде бағдарлама</span></button>
+        <button type="button" class="ex" data-example="locked"><b>Документы.zip</b><span data-l="ru">архив под паролем</span><span data-l="kk">құпиясөзі бар мұрағат</span></button>
+        <button type="button" class="ex" data-example="doc"><b>Расписание.docx</b><span data-l="ru">обычный документ</span><span data-l="kk">кәдімгі құжат</span></button>
+      </div>
+    </div>
     <ul class="facts" data-l="ru">
       <li>Файл <b>не запускается</b> — только разбор устройства.</li>
       <li>Файл <b>не сохраняется</b> на диск, отчёт удаляется через 24 часа.</li>
@@ -77,6 +87,10 @@
       <div class="chips-row" id="r-chips"></div>
       <h1 class="display vtitle" id="r-title"></h1>
       <p class="vhead" id="r-headline"></p>
+      <div class="unchecked" id="r-unchecked" hidden>
+        <b><span data-l="ru">Мы не смогли проверить, что внутри:</span><span data-l="kk">Ішінде не бар екенін тексере алмадық:</span></b>
+        <ul id="r-unchecked-list"></ul>
+      </div>
       <div class="risk" id="r-risk" role="img"></div>
     </div>
 

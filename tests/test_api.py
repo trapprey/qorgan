@@ -86,3 +86,20 @@ def test_path_in_filename_is_stripped(client):
 def test_rules_endpoint(client):
     rules = client.get("/api/rules").json()
     assert any(r["id"] == "QRG-CRED-001" for r in rules)
+
+
+@pytest.mark.parametrize(
+    ("example_id", "level"),
+    [("exe", "malicious"), ("locked", "incomplete"), ("doc", "clean")],
+)
+def test_examples_run_on_server(client, example_id, level):
+    listed = {e["id"] for e in client.get("/api/examples").json()}
+    assert example_id in listed
+    res = client.post(f"/api/examples/{example_id}?lang=kk")
+    assert res.status_code == 202
+    rep = _wait(client, res.json()["scan_id"])
+    assert rep["verdict"]["level"] == level
+
+
+def test_unknown_example(client):
+    assert client.post("/api/examples/nope").status_code == 404

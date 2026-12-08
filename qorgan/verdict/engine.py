@@ -94,6 +94,24 @@ def _family(rule_ids: set[str]) -> str | None:
     return None
 
 
+UNCHECKED = (
+    ("evasion:encrypted_archive", "Для архива нужен пароль. Мы не смогли проверить файлы внутри."),
+    ("coverage:unpacked_archive", "Архивы этого формата мы пока не распаковываем. Файлы внутри не проверены."),
+    ("coverage:partial", "В архиве слишком много файлов. Проверены не все."),
+)
+
+ADVICE_INCOMPLETE = [
+    "Не открывайте файлы из архива, пока их не проверите.",
+    "Спросите отправителя другим способом, например звонком, действительно ли он присылал этот архив.",
+    "Распакуйте архив, ничего не запуская, и загрузите файлы в Qorgan по отдельности.",
+]
+
+
+def _unchecked(report: Report) -> list[str]:
+    tags = {t for e in report.evidence for t in e.tags}
+    return [text for tag, text in UNCHECKED if tag in tags]
+
+
 def _caveats(report: Report, level: VerdictLevel) -> list[str]:
     tags = {t for e in report.evidence for t in e.tags}
     out = ["Проверка выполнена без запуска файла: мы видим его устройство, но не каждое действие во время работы."]
@@ -102,12 +120,6 @@ def _caveats(report: Report, level: VerdictLevel) -> list[str]:
             "Код упакован: часть поведения скрыта и проявится только при запуске. Для полной уверенности "
             "нужна динамическая проверка в песочнице."
         )
-    if "coverage:unpacked_archive" in tags:
-        out.append("Содержимое архива этого формата не проверялось — распакуйте и загрузите файлы по отдельности.")
-    if "coverage:partial" in tags:
-        out.append("Проверены не все файлы архива из-за лимита.")
-    if "evasion:encrypted_archive" in tags:
-        out.append("Файлы под паролем проверить невозможно.")
     if level == VerdictLevel.CLEAN:
         out.append("«Угроз не найдено» не равно «гарантированно безопасно»: запускайте только файлы из источников, которым доверяете.")
     return out
@@ -136,6 +148,7 @@ def evaluate(report: Report) -> None:
     score = score_findings(findings, signed)
     rule_ids = {f.rule_id for f in findings}
     family = _family(rule_ids)
+    unchecked = _unchecked(report)
     if "QRG-TST-001" in rule_ids:
         level, label = VerdictLevel.MALICIOUS, "Опасно"
         headline = "Это тестовый файл EICAR: он безвреден, но антивирусы обязаны на него срабатывать."
@@ -147,6 +160,9 @@ def evaluate(report: Report) -> None:
         level, label = VerdictLevel.SUSPICIOUS, "Подозрительно"
         tops = "; ".join(f.title.lower() for f in findings[:2])
         headline = f"Не запускайте без проверки специалистом: {tops}."
+    elif unchecked:
+        level, label = VerdictLevel.INCOMPLETE, "Не удалось проверить"
+        headline = f"{unchecked[0]} Открывать пока рано."
     else:
         level, label = VerdictLevel.CLEAN, "Угроз не найдено"
         headline = (
@@ -163,8 +179,17 @@ def evaluate(report: Report) -> None:
             "Спросите отправителя другим способом, действительно ли он присылал этот файл.",
             "Если файл нужен для работы — передайте его в ИТ-отдел или проверьте в песочнице с запуском.",
         ]
+    elif level == VerdictLevel.INCOMPLETE:
+        advice = list(ADVICE_INCOMPLETE)
     else:
         advice = ["Открывайте, только если доверяете источнику и ожидали этот файл."]
     report.verdict = Verdict(
-        level=level, score=score, label=label, headline=headline, family=family, advice=advice, caveats=_caveats(report, level)
+        level=level,
+        score=score,
+        label=label,
+        headline=headline,
+        family=family,
+        advice=advice,
+        caveats=_caveats(report, level),
+        unchecked=unchecked,
     )

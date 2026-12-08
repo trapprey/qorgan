@@ -33,7 +33,8 @@
   document.querySelectorAll("[data-dive]").forEach((a) => {
     a.addEventListener("click", (e) => {
       e.preventDefault();
-      window.Q.dive(scene, a.getAttribute("href") + "?from=dive");
+      const href = a.getAttribute("href");
+      window.Q.dive(scene, href + (href.includes("?") ? "&" : "?") + "from=dive");
     });
   });
 })();

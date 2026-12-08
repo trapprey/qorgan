@@ -122,7 +122,8 @@ def explain(report: Report, lang: str = "ru") -> str:
     v = d.get("verdict")
     if not v:
         return t["not_ready"]
-    parts = [f"{v['label']} ({t['risk']} {v['score']}/100). {v['headline']}"]
+    risk = "" if v["level"] == "incomplete" else f" ({t['risk']} {v['score']}/100)"
+    parts = [f"{v['label']}{risk}. {v['headline']}"]
     parts.append(f"{t['found']}\n{_bullets(d['findings'])}" if d["findings"] else t["none"])
     if v["advice"]:
         parts.append(t["todo"] + "\n" + "\n".join(f"• {a}" for a in v["advice"][:4]))

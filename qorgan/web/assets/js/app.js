@@ -7,7 +7,9 @@
   const I = window.QI18N;
   const t = (k, a) => I.t(k, a);
 
-  const fromDive = new URLSearchParams(location.search).get("from") === "dive";
+  const params = new URLSearchParams(location.search);
+  const fromDive = params.get("from") === "dive";
+  const startExample = params.get("example");
   const scene = new window.QorganScene($("scene"), { under: true });
   window.Q.cursor();
 
@@ -43,6 +45,33 @@
   ["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
   drop.addEventListener("drop", (e) => { if (e.dataTransfer.files[0]) start(e.dataTransfer.files[0]); });
   input.addEventListener("change", () => { if (input.files[0]) start(input.files[0]); });
+  document.querySelectorAll("[data-example]").forEach((b) => b.addEventListener("click", () => runExample(b.dataset.example)));
+
+  async function runExample(id) {
+    $("upload-err").textContent = "";
+    const btns = document.querySelectorAll("[data-example]");
+    btns.forEach((b) => { b.disabled = true; });
+    let res;
+    try {
+      res = await fetch("/api/examples/" + encodeURIComponent(id) + "?lang=" + I.lang, { method: "POST" });
+    } catch (e) {
+      $("upload-err").textContent = t("server_down");
+      btns.forEach((b) => { b.disabled = false; });
+      return;
+    }
+    btns.forEach((b) => { b.disabled = false; });
+    if (!res.ok) {
+      const j = await res.json().catch(() => ({}));
+      $("upload-err").textContent = j.detail ? t(String(j.detail)) : (t("upload_err") + res.status);
+      return;
+    }
+    const j = await res.json();
+    analyse(j.scan_id, { name: j.name, size: j.size });
+  }
+  if (startExample) {
+    if (!fromDive) history.replaceState(null, "", "/app");
+    setTimeout(() => runExample(startExample), fromDive ? 1200 : 0);
+  }
 
   async function start(file) {
     $("upload-err").textContent = "";
@@ -139,12 +168,18 @@
       });
     } else {
       tt.removeAttribute("aria-label");
-      tt.textContent = v.level === "malicious" ? t("t_test") : v.level === "suspicious" ? t("t_susp") : t("t_clean");
+      tt.textContent = v.level === "malicious" ? t("t_test") : v.level === "suspicious" ? t("t_susp")
+        : v.level === "incomplete" ? t("t_incomplete") : t("t_clean");
     }
+    const unchecked = v.unchecked || [];
+    $("r-unchecked").hidden = !unchecked.length || (v.level === "incomplete" && unchecked.length === 1);
+    const ul = $("r-unchecked-list"); ul.textContent = "";
+    unchecked.forEach((u) => ul.append(el("li", null, u)));
     $("r-headline").textContent = "> " + v.headline;
     const filled = Math.round(v.score / 10);
     const risk = $("r-risk");
-    risk.textContent = "RISK [" + "█".repeat(filled) + "░".repeat(10 - filled) + "] " + v.score + "/100";
+    risk.textContent = v.level === "incomplete" ? t("risk_unknown")
+      : "RISK [" + "█".repeat(filled) + "░".repeat(10 - filled) + "] " + v.score + "/100";
     risk.setAttribute("aria-label", t("risk_aria", v.score));
 
     const ai = r.ai || {};
@@ -202,7 +237,8 @@
   function renderSuggestions() {
     if (!current) return;
     const sg = $("chat-sugg"); sg.textContent = "";
-    const qs = current.verdict.level === "clean" ? t("q_clean") : t("q_bad");
+    const lv = current.verdict.level;
+    const qs = lv === "clean" ? t("q_clean") : lv === "incomplete" ? t("q_incomplete") : t("q_bad");
     qs.forEach((q) => { const b = el("button", null, "> " + q); b.type = "button"; b.addEventListener("click", () => ask(q)); sg.append(b); });
   }
 

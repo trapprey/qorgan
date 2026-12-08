@@ -19,6 +19,7 @@ from qorgan.ai import answer, explain
 from qorgan.api.store import RateLimiter, ScanEntry, ScanStore
 from qorgan.config import Settings, load_settings
 from qorgan.core.pipeline import analyze_bytes
+from qorgan.examples import EXAMPLES
 from qorgan.i18n import localize_report, tr
 from qorgan.verdict.rules import RULES
 
@@ -149,6 +150,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         store.put(entry)
         threading.Thread(target=_run_scan, args=(entry, data, settings, lang), daemon=True).start()
         return {"scan_id": entry.scan_id, "status": entry.status}
+
+    @app.get("/api/examples")
+    def examples() -> list[dict[str, str]]:
+        return [{"id": e.id, "name": e.name} for e in EXAMPLES.values()]
+
+    @app.post("/api/examples/{example_id}", status_code=202)
+    def run_example(example_id: str, request: Request, lang: str = Lang) -> dict[str, Any]:
+        ex = EXAMPLES.get(example_id)
+        if not ex:
+            raise HTTPException(404, "Пример не найден")
+        if not scan_limit.allow(_client_key(request)):
+            raise HTTPException(429, "Слишком много проверок, подождите минуту")
+        data = ex.build()
+        entry = ScanEntry(scan_id=uuid.uuid4().hex[:12], name=ex.name, size=len(data))
+        store.put(entry)
+        threading.Thread(target=_run_scan, args=(entry, data, settings, lang), daemon=True).start()
+        return {"scan_id": entry.scan_id, "status": entry.status, "name": ex.name, "size": entry.size}
 
     def _entry(scan_id: str) -> ScanEntry:
         entry = store.get(scan_id)

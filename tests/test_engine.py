@@ -111,3 +111,18 @@ def test_tag_prefix_lookup():
     ix = TagIndex([Evidence(id="E1", source="s", kind="k", value="v", tags=["exfil:telegram_bot"])])
     assert ix.ids("exfil:*") == ["E1"]
     assert ix.ids("exfil:discord_webhook") == []
+
+
+def test_locked_archive_is_not_reported_clean():
+    from qorgan.testing.samples import _docx, _encrypt_flag, _zip
+
+    r = analyze_bytes(_encrypt_flag(_zip({"report.docx": _docx()})), "docs.zip")
+    v = r.verdict.to_dict()
+    assert v["level"] == "incomplete"
+    assert v["coverage"] == "partial"
+    assert "пароль" in v["unchecked"][0]
+
+
+def test_full_coverage_on_plain_files(decoys):
+    for s in decoys.values():
+        assert analyze_bytes(s.data, s.name).verdict.to_dict()["coverage"] == "full"

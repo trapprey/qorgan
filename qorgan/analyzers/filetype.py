@@ -179,7 +179,7 @@ class FileTypeAnalyzer(Analyzer):
                 "filename",
                 name,
                 location="имя файла",
-                detail=f"Двойное расширение: выглядит как .{parts[-2]}, а на деле .{parts[-1]}",
+                detail=f"Двойное расширение: выглядит как .{parts[-2]}, а на деле .{parts[-1]} — при открытии запустится программа",
                 tags=["deception:double_extension"],
             )
         ext = parts[-1] if len(parts) > 1 else ""

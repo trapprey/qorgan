@@ -24,6 +24,7 @@ class VerdictLevel(StrEnum):
     CLEAN = "clean"
     SUSPICIOUS = "suspicious"
     MALICIOUS = "malicious"
+    INCOMPLETE = "incomplete"
 
 
 @dataclass
@@ -92,6 +93,7 @@ class Verdict:
     family: str | None
     advice: list[str]
     caveats: list[str]
+    unchecked: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -102,6 +104,8 @@ class Verdict:
             "family": self.family,
             "advice": list(self.advice),
             "caveats": list(self.caveats),
+            "coverage": "partial" if self.unchecked else "full",
+            "unchecked": list(self.unchecked),
         }
 
 

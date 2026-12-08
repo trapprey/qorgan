@@ -9,7 +9,7 @@ from pathlib import Path
 
 from qorgan import __version__
 
-COLORS = {"malicious": "\033[1;31m", "suspicious": "\033[1;33m", "clean": "\033[1;32m"}
+COLORS = {"malicious": "\033[1;31m", "suspicious": "\033[1;33m", "clean": "\033[1;32m", "incomplete": "\033[1;33m"}
 RESET = "\033[0m"
 
 
