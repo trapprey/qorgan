@@ -54,3 +54,13 @@ code { color: var(--green); background: rgba(0,255,102,.08); padding: 1px 5px; }
   .card { min-height: 0; padding: 24px; }
   .card h3 { margin-top: 8px; }
 }
+
+.hero-cta { display: flex; flex-wrap: wrap; gap: 16px; }
+.hdr-btn { padding: 8px 16px; min-height: 36px; font-size: 12px; }
+@media (max-width: 760px) {
+  .hero-cta .btn { flex: 1 1 100%; justify-content: center; }
+  .hdr-btn { padding: 8px 12px; }
+}
+.hdr-r { display: inline-flex; gap: 14px; align-items: center; }
+.hero-cta { animation: cta-in .7s cubic-bezier(.2,.8,.2,1) .6s both; }
+@keyframes cta-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
