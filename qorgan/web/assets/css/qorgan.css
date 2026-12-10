@@ -122,3 +122,8 @@ html[lang="kk"] [data-l="ru"], html[lang="ru"] [data-l="kk"] { display: none !im
 .lang button[aria-pressed="true"] { background: var(--green); color: #000; font-weight: 700; }
 .lang button:hover { color: var(--green); }
 .lang button[aria-pressed="true"]:hover { color: #000; }
+
+@media (max-width: 760px) {
+  header.top { flex-wrap: nowrap; gap: 12px; padding: 12px 5vw; }
+  header.top nav { display: none; }
+}

@@ -48,3 +48,9 @@ code { color: var(--green); background: rgba(0,255,102,.08); padding: 1px 5px; }
 .final-sub { color: var(--ink-dim); font-size: 17px; max-width: 560px; line-height: 1.6; margin: 32px 0 0; }
 .final-cta { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 40px; }
 .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 18px; margin-top: 110px; font-size: 12px; color: var(--mute); text-transform: uppercase; }
+
+@media (max-width: 760px) {
+  .hero { min-height: calc(100svh - 56px); }
+  .card { min-height: 0; padding: 24px; }
+  .card h3 { margin-top: 8px; }
+}
